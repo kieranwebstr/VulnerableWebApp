@@ -1,12 +1,13 @@
 # VulnerableWebApp: Architecture and Design Plan
 
-Status: draft for review. No application code exists yet.
+Status: Phase 1 (foundations) is complete and verified. The challenge framework, leaderboard and vulnerabilities are not built yet.
 
 **Decisions so far**
 - Stack: Node.js + Express + SQLite.
 - Deadline: **1 April 2027** (about 17 weeks from 29 Nov 2026), for both the app and the report. See the schedule in section 10.
 - Auth: session cookies. JWT only in the P3 challenge.
-- Hosting: students run it locally via Docker.
+- Hosting: two modes. **Solo mode** (the default) runs locally via Docker on loopback only. **Class mode** is an opt-in shared instance run by an instructor on a private network, and it hosts the leaderboard. See sections 3 and 7.
+- Leaderboard: a Must-have, served by class mode, with per-student scoring. See section 5.
 - Secure mode: **included** and committed to P1 scope. See section 6.
 
 ## 1. Purpose and scope
@@ -21,15 +22,31 @@ A deliberately vulnerable web application that lets students practise finding an
 - An evaluation of the app as a teaching tool.
 
 **Out of scope**
-- Exposing the app to the public internet.
+- Exposing the app to the public internet. Class mode is for a private lab network only.
 - Real user data, real payment or email integrations.
 - Full coverage of all 10 OWASP categories if time runs short (see the priority tiers in section 4).
+
+### Priorities (MoSCoW)
+
+| Priority | Items |
+|---|---|
+| **Must have** | Functional vulnerable web application; multiple OWASP Top 10 vulnerabilities; safe and isolated environment; user-friendly environment; testing of vulnerabilities; project documentation; **leaderboard** |
+| **Should have** | Learning objectives for each challenge; vulnerability explanations; remediation guidance; challenge completion feedback; instructions and hints; responsive design |
+| **Could have** | Different difficulty levels; progress tracking; automated scoring; achievement system; additional advanced vulnerabilities |
+| **Won't have** | Full enterprise security functionality; commercial features; real-world exploitation functionality; attacks against external systems; public internet deployment; mobile application |
+
+Notes on how the plan maps to these:
+- The leaderboard needs a score for each student, so **automated scoring and progress tracking are built with it**, even though they are listed as Could-haves. Difficulty levels are already part of the challenge model (section 5).
+- Learning objectives are the `objective` field, and remediation guidance is `fixNotes` plus secure mode (section 6).
+- Responsive design is a UI requirement from phase 2 onwards.
+- Achievements and the P3 challenges come last, and only if time remains after the feature freeze.
+- "Public internet deployment" is a Won't-have. Class mode is designed for a private lab network and does not change that (section 7).
 
 ## 2. Design principles
 
 1. **Realistic, not contrived.** Vulnerabilities sit inside plausible features such as search, reviews and profile editing. They are not isolated "hack me" boxes.
 2. **Discover, don't read.** The UI states the objective but never the solution. Hints are opt-in and escalate gradually.
-3. **Contained by default.** The app binds to localhost and runs in a container with no outbound network. Unsafe behaviour is simulated wherever a real effect would be dangerous.
+3. **Contained by default.** The app binds to localhost and runs in a container with no outbound network. Unsafe behaviour is simulated wherever a real effect would be dangerous. Class mode is the only way to widen access, it must be switched on deliberately, and it has its own controls (section 7).
 4. **Resettable.** Any student can restore the app to a clean state in one command.
 5. **Verifiable.** Every challenge has an automated test proving it is exploitable, so a broken challenge is caught early.
 6. **Teachable.** Each challenge links to a short write-up of the fix, shown only after the challenge is solved.
@@ -48,7 +65,11 @@ A deliberately vulnerable web application that lets students practise finding an
 
 Auth decision: session cookies (`express-session`) for the main login. JWT is used only in the P3 token-tampering challenge, so the core app stays simple.
 
-Hosting decision: students run the app locally via Docker (`docker compose up`). No shared lab server or VM is needed, so the containment setup in section 7 applies to each student's own machine. Docker (Docker Desktop or Docker Engine with the Compose plugin) is therefore the only prerequisite.
+Hosting decision: the app runs in two modes from the same Docker setup.
+- **Solo mode (default).** A student runs `docker compose up` on their own machine. The app is reachable from that machine only. Docker (Docker Desktop or Docker Engine with the Compose plugin) is the only prerequisite. Scores are kept on that machine.
+- **Class mode (opt-in).** An instructor runs one shared instance on a machine inside a private lab network, and students connect with a browser. Students sign up on that instance, and it hosts the shared leaderboard. It is started with an explicit command (for example `docker compose -f docker-compose.yml -f docker-compose.class.yml up`) and is never the default.
+
+Class mode is a new capability, and the containment design for it is in section 7.
 
 ## 4. Vulnerability catalogue
 
@@ -85,21 +106,38 @@ flag               # unique per instance, e.g. FLAG{...}
 fixNotes           # explanation of the secure version, unlocked after solving
 ```
 
-**Verification:** each challenge hides a flag (a string in the database, a response header or an admin-only page). Students submit it on a Challenges page. Progress is stored locally, with no external services.
+**Verification:** each challenge hides a flag (a string in the database, a response header or an admin-only page). Students submit it on a Challenges page. Progress is stored in the app's own database, with no external services.
 
-**Hints:** shown one tier at a time. Hint usage is recorded, which gives useful evaluation data (section 8).
+**Per-student flags.** In class mode the flag for each student and challenge is derived on the server as `HMAC(server secret, studentId + challengeId)`. The student's copy of a flag is different from everyone else's, so a flag shared in a chat is worthless to anyone else. The same derivation is used in solo mode so both modes behave identically.
+
+**Scoring and leaderboard (Must-have).**
+- Each challenge is worth points by difficulty (for example Easy 100, Medium 200, Hard 300).
+- Each hint tier used reduces that challenge's points (for example by 10%, 25% and 50% for tiers 1 to 3), with a floor so a solved challenge is always worth something.
+- A correct flag is worth points once per student. Wrong submissions are rate-limited, so the flag cannot be guessed by brute force.
+- Ties on the leaderboard are broken by who reached the score first.
+- The leaderboard page shows rank, display name, score and challenges solved. It shows no flags, hints used or solve methods.
+- Students choose a display name when they sign up. They are told not to use their real name, so the leaderboard shows pseudonyms.
+- In solo mode the same page shows the student's own progress, with no ranking.
+
+**Hints:** shown one tier at a time. Hint usage is recorded, which feeds the scoring above and gives useful evaluation data (section 8).
 
 ## 6. Application architecture
 
 ```
-Browser ──► Express app (127.0.0.1 only, inside container)
-              ├─ routes/        one module per feature (auth, products, reviews, orders, admin, challenges)
+Browser ──► Express app (solo mode: 127.0.0.1 only, inside container)
+              ├─ routes/        one module per feature (auth, products, reviews, orders, admin, challenges, leaderboard)
               ├─ vulns/         the deliberately insecure code, grouped per challenge and clearly marked
               ├─ views/         EJS templates
               ├─ db/            schema, seed data, reset script
-              └─ challenges/    challenge definitions + flag checking
-            SQLite file (re-created from seed on reset)
+              └─ challenges/    challenge definitions, flag checking, scoring
+            SQLite files (re-created from seed on reset)
 ```
+
+**Separating the lab from the scoreboard (class mode).** Many students attacking one shop would wreck each other's work: one SQL injection or stored XSS payload would affect everyone, and a password-changing CSRF would lock people out. So class mode uses two kinds of data:
+- **A private sandbox per student.** Each student gets their own copy of the shop database (users, orders, reviews), created from seed data when they sign up. Everything a student exploits happens inside their own sandbox, so they cannot damage anyone else's lab. The instructor can reset one student's sandbox without touching the others.
+- **One shared scoreboard database.** It holds only student accounts, display names, solved challenges, hint usage and timestamps. The vulnerable shop code has no access to it, so a SQL injection against the shop cannot read or change scores, other students' accounts or the flag secret.
+
+This keeps the vulnerabilities realistic for each student while protecting the leaderboard, which is the part that has to be trustworthy.
 
 Design rules:
 - **Vulnerable code is isolated and labelled.** Insecure code lives in clearly marked blocks, each tagged with its challenge ID. This keeps the project defensible as "intentional", and helps instructors and the report.
@@ -133,12 +171,33 @@ A short **Acceptable Use** page in the app and README states that techniques lea
 
 Verified on the Phase 1 build: `docker compose ps` shows the gateway on `127.0.0.1:3000` and the app with no published port, and an outbound request from the app container fails.
 
+### Class mode containment
+
+Class mode is a shared instance with live vulnerabilities, so it is the riskiest part of the project. It exists to support the leaderboard, and it is designed so that a mistake by a student or an instructor cannot reach anything outside the lab.
+
+| Risk | Control |
+|---|---|
+| Instance exposed beyond the lab | Class mode is off unless the instructor starts it with the class override file. It publishes on a LAN address the instructor chooses (`CLASS_BIND_ADDR`), and the compose file refuses to start if that is `0.0.0.0` or a public address. The in-app banner changes to "Class mode: shared training instance. Lab network only." |
+| Instance reachable from the internet | The instructor guide requires a private network (a lab VLAN, an isolated Wi-Fi network, or a laptop hotspot with no internet uplink). The app container keeps the internal network with no outbound route, so a compromised session cannot be used to attack other hosts |
+| Students attacking each other | Each student has a private sandbox database for the shop (section 6). Stored XSS and CSRF payloads only ever run against that student's own data |
+| Students tampering with the leaderboard | The scoreboard database is separate from the shop database and is not reachable from any vulnerable code. Scores are written only by the server when a correct, per-student flag is submitted |
+| Students attacking the host or the shared service | No challenge runs real shell commands or exposes the real filesystem (same rule as solo mode). The sandbox runs inside the same locked-down container: all capabilities dropped, read-only root filesystem, resource limits |
+| One student overloading the instance | Per-IP rate limiting at the gateway, request size limits, a cap on the number of sandboxes and on the size of each |
+| Student accounts and data | Students sign up with a pseudonymous display name and a password. No email address or real name is required. Passwords are stored hashed. Data lives in the instance and is deleted by the reset command at the end of a session |
+| Instructor mistakes | A startup check prints the address and mode and requires a confirmation flag (`--i-understand-this-is-vulnerable`). Class mode is covered by a test that asserts the safety checks reject bad addresses |
+
+Residual risk, stated plainly: in class mode the shop code is intentionally exploitable by any student on the lab network, so the lab network itself is the final boundary. The container and the internal network limit the damage, but they are not a substitute for running it on an isolated network.
+
+The report should state this trade-off. Class mode was chosen over local-only scoring because a shared leaderboard supports a Must-have, and the added risk is contained by the controls above.
+
 ## 8. Testing and evaluation plan
 
 **Software testing**
 - One automated exploit test per challenge proving it is solvable. It fails if a challenge is accidentally fixed.
 - Smoke tests for normal behaviour (browsing, ordering, login) so the app still feels realistic.
 - A containment check: confirm the container has no outbound connectivity and the port is loopback-only.
+- Class mode checks: the startup safety checks reject `0.0.0.0` and public addresses, a student's exploit in one sandbox does not change another student's data, the shop code cannot reach the scoreboard database, and a flag issued to one student is rejected for another.
+- Leaderboard checks: points are awarded once, hint usage reduces points, wrong guesses are rate-limited, and ties are ordered by who got there first.
 
 **Educational evaluation**
 
@@ -167,15 +226,18 @@ Deadline: **1 April 2027**. Dates are proposed and assume roughly part-time effo
 | Phase | Dates | Deliverable |
 |---|---|---|
 | 1. Foundations | 30 Nov – 13 Dec | Project skeleton, Docker containment, database and seed data, base shop features, login, secure-mode switch mechanism |
-| 2. Challenge framework | 14 Dec – 3 Jan | Challenge definitions, flag submission, hints, progress page, hint and time logging |
-| 3. P1 vulnerabilities | 4 Jan – 31 Jan | Challenges 1 to 7, each with a secure version and a two-mode exploit test |
-| 4. P2 vulnerabilities | 1 Feb – 14 Feb | Challenges 8 to 10 with secure versions |
-| 5. Documentation | 8 Feb – 21 Feb (overlaps phase 4) | Instructor reference, instructor guide, evaluation materials ready |
+| 2. Challenge framework and scoring | 14 Dec – 3 Jan | Challenge definitions, per-student flags, flag submission, hints, scoring, progress page, hint and time logging, responsive layout |
+| 2b. Class mode and leaderboard | 4 Jan – 17 Jan | Student sign-up, per-student sandbox databases, separate scoreboard database, leaderboard page, class-mode compose file and safety checks, class-mode tests |
+| 3. P1 vulnerabilities | 18 Jan – 7 Feb | Challenges 1 to 7, each with a secure version and a two-mode exploit test |
+| 4. P2 vulnerabilities | 8 Feb – 14 Feb | Challenges 8 to 10 with secure versions |
+| 5. Documentation | 8 Feb – 21 Feb (overlaps phase 4) | Instructor reference, instructor guide (including class-mode setup), evaluation materials ready |
 | 6. Evaluation | 22 Feb – 14 Mar | Run sessions, collect feedback, analyse |
 | 7. Refinement and write-up | 15 Mar – 31 Mar | Fixes from feedback, final report, submission-ready repository |
 
 **Feature freeze: 14 Feb.** After this date only bug fixes and changes driven by evaluation feedback.
 
-**P3 challenges are not scheduled.** They are only attempted if P1 and P2 finish early. A working, well-tested, well-documented set of 10 challenges is a better result than 13 rough ones.
+**Schedule risk from class mode.** Phase 2b is two extra weeks, and it pushed phase 3 back by about a week and compressed phase 4 to a week. The fallback, in order, is: (1) move challenges 8 to 10 (P2) to after the freeze, since they are the easiest to build, (2) cut hint-tier scoring detail, (3) fall back to option 3 from the design discussion (export and import of score files) and keep the solo-mode containment unchanged. The leaderboard is a Must-have, so the schedule gives way before it does.
+
+**P3 challenges are not scheduled.** They are only attempted if P1 and P2 finish early. A working, well-tested, well-documented set of 10 challenges is a better result than 13 rough ones. Achievements are a Could-have and are in the same position.
 
 
