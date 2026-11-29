@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<h1>Search results</h1>
+<p>Showing results for "<%= q %>" (<%= products.length %> found)</p>
+<div class="grid">
+  <% products.forEach((p) => { %>
+    <%- include('partials/product-card', { p }) %>
+  <% }) %>
+</div>
+<%- include('partials/footer') %>

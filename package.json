@@ -1,0 +1,25 @@
+{
+  "name": "vulnerable-web-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deliberately vulnerable web application for teaching web security. Run locally only.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "reset": "node src/db/reset.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "ejs": "^3.1.10",
+    "express": "^4.21.0",
+    "express-session": "^1.18.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.0"
+  }
+}

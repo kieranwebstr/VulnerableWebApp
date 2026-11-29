@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<h1>Order #<%= order.id %></h1>
+<p>Status: <%= order.status %> · Placed <%= order.created_at %></p>
+<table>
+  <tr><th>Item</th><th>Qty</th><th>Price</th></tr>
+  <% items.forEach((i) => { %>
+    <tr>
+      <td><%= i.name %></td>
+      <td><%= i.quantity %></td>
+      <td>$<%= (i.price_cents / 100).toFixed(2) %></td>
+    </tr>
+  <% }) %>
+</table>
+<p><strong>Total: $<%= (order.total_cents / 100).toFixed(2) %></strong></p>
+<p><a href="/orders">Back to orders</a></p>
+<%- include('partials/footer') %>

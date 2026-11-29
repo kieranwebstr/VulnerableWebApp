@@ -1,0 +1,5 @@
+<div class="card">
+  <h3><a href="/products/<%= p.id %>"><%= p.name %></a></h3>
+  <p><%= p.description %></p>
+  <p><strong>$<%= (p.price_cents / 100).toFixed(2) %></strong> · <%= p.category %></p>
+</div>

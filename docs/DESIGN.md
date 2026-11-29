@@ -120,11 +120,18 @@ The brief requires that vulnerabilities cannot harm external systems or users. M
 | Command or file access on the host | No challenge executes real shell commands or exposes the real filesystem. File-style challenges read from a fixed fake directory. Run as a non-root user with a read-only root filesystem where possible |
 | Persistent damage | SQLite lives in a volume. `npm run reset` rebuilds it from seed data |
 | Stored XSS reaching real users | Only the local instance is ever served. The app sets no cookies on real domains and contains no real accounts |
-| Accidental public deployment | Startup banner and every-page footer: "Intentionally vulnerable training app. Do not expose to a network." The app refuses to start if bound to a non-loopback address unless an explicit override variable is set |
+| Accidental public deployment | Startup banner and every-page banner: "Intentionally vulnerable training app. Do not expose to a network." The app refuses to start if bound to a non-loopback address unless an explicit override variable (`ALLOW_NON_LOOPBACK=1`) is set |
 | Dependency risk | The "outdated component" challenge is simulated or isolated, so the real vulnerable code path is not reachable in a way that harms the host |
 | Resource abuse | Request size limits and basic rate limiting on non-challenge endpoints, so one student's mistake does not crash the lab |
 
 A short **Acceptable Use** page in the app and README states that techniques learned are to be used only on systems the student is authorised to test.
+
+**The one deliberate exception to the loopback rule.** Inside the Docker setup the app listens on `0.0.0.0` (the Dockerfile sets `ALLOW_NON_LOOPBACK=1`), so the nginx gateway container can reach it. This is safe because of the layout in `docker-compose.yml`:
+- The app container is attached only to the `lab` network, which is `internal: true`. It has no route to the internet or the host's LAN, and no published port.
+- The gateway is the only container with a published port, and it publishes on `127.0.0.1:3000` only. It is also on a normal `edge` network (Docker cannot publish a port from a container that is only on internal networks), but it just proxies requests to the app.
+- Both containers drop all capabilities, set `no-new-privileges` and use a read-only root filesystem.
+
+Verified on the Phase 1 build: `docker compose ps` shows the gateway on `127.0.0.1:3000` and the app with no published port, and an outbound request from the app container fails.
 
 ## 8. Testing and evaluation plan
 

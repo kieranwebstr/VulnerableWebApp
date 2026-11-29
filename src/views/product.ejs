@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<h1><%= product.name %></h1>
+<p><%= product.description %></p>
+<p><strong>$<%= (product.price_cents / 100).toFixed(2) %></strong> · <%= product.category %></p>
+
+<h2>Reviews</h2>
+<% if (reviews.length === 0) { %>
+  <p>No reviews yet.</p>
+<% } %>
+<% reviews.forEach((r) => { %>
+  <div class="card">
+    <p><%= r.body %></p>
+    <small><%= r.username %> · <%= r.created_at %></small>
+  </div>
+<% }) %>
+<%- include('partials/footer') %>
