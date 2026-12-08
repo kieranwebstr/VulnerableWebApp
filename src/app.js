@@ -12,6 +12,7 @@ function createApp(config, db) {
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
 
+  app.use(express.static(path.join(__dirname, 'public')));
   app.use(express.urlencoded({ extended: false, limit: '10kb' }));
   app.use(
     session({

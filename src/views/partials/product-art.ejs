@@ -1,0 +1,14 @@
+<%
+  // Offline product "pictures": an emoji on a coloured tile, chosen from the product name and category.
+  const ICONS = [
+    ['backpack', '🎒'], ['hoodie', '🧥'], ['webcam', '📷'], ['keyboard', '⌨️'],
+    ['hub', '🔌'], ['security key', '🔑'], ['lamp', '💡'], ['mug', '☕'],
+    ['packet', '📡'], ['break it', '📘'], ['lock pick', '🔓'], ['duck', '🦆'],
+  ];
+  const TONES = { Apparel: 'tone-1', Gadgets: 'tone-2', Electronics: 'tone-3', 'Home & Office': 'tone-4', Books: 'tone-5' };
+  const lowerName = String(name).toLowerCase();
+  const hit = ICONS.find(([word]) => lowerName.includes(word));
+  const icon = hit ? hit[1] : '🛒';
+  const tone = TONES[category] || 'tone-0';
+%>
+<div class="art <%= tone %> <%= locals.size || '' %>" role="img" aria-label="<%= name %>"><span><%= icon %></span></div>

@@ -1,5 +1,20 @@
 <%- include('partials/header') %>
-<h1>Products</h1>
+<section class="hero">
+  <h1>Gear for the <em>curious</em> and the careful.</h1>
+  <p>Hoodies, hardware keys, books and desk gadgets for people who like to see how things work.</p>
+</section>
+
+<nav class="chips" aria-label="Categories">
+  <a href="/" class="<%= category ? '' : 'active' %>">All</a>
+  <% categories.forEach((c) => { %>
+    <a href="/?category=<%= encodeURIComponent(c) %>" class="<%= c === category ? 'active' : '' %>"><%= c %></a>
+  <% }) %>
+</nav>
+
+<div class="section-title">
+  <h2><%= category || 'All products' %></h2>
+  <small><%= products.length %> items</small>
+</div>
 <div class="grid">
   <% products.forEach((p) => { %>
     <%- include('partials/product-card', { p }) %>

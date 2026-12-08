@@ -1,6 +1,12 @@
 <%- include('partials/header') %>
 <h1>Search results</h1>
 <p>Showing results for "<%= q %>" (<%= products.length %> found)</p>
+<% if (products.length === 0) { %>
+  <div class="card empty">
+    <p>Nothing matched your search.</p>
+    <a class="btn" href="/">Browse all products</a>
+  </div>
+<% } %>
 <div class="grid">
   <% products.forEach((p) => { %>
     <%- include('partials/product-card', { p }) %>

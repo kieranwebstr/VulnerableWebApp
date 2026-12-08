@@ -4,8 +4,15 @@ function shopRoutes(config, db) {
   const router = express.Router();
 
   router.get('/', (req, res) => {
-    const products = db.prepare('SELECT * FROM products ORDER BY id').all();
-    res.render('home', { title: 'Home', products });
+    const category = typeof req.query.category === 'string' ? req.query.category : '';
+    const categories = db
+      .prepare('SELECT DISTINCT category FROM products ORDER BY category')
+      .all()
+      .map((r) => r.category);
+    const products = category
+      ? db.prepare('SELECT * FROM products WHERE category = ? ORDER BY id').all(category)
+      : db.prepare('SELECT * FROM products ORDER BY id').all();
+    res.render('home', { title: 'Home', products, categories, category });
   });
 
   router.get('/search', (req, res) => {

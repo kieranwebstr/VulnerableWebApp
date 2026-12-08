@@ -1,5 +1,14 @@
-<div class="card">
-  <h3><a href="/products/<%= p.id %>"><%= p.name %></a></h3>
-  <p><%= p.description %></p>
-  <p><strong>$<%= (p.price_cents / 100).toFixed(2) %></strong> · <%= p.category %></p>
-</div>
+<article class="card product-card">
+  <a class="art-link" href="/products/<%= p.id %>" tabindex="-1" aria-hidden="true">
+    <%- include('product-art', { name: p.name, category: p.category }) %>
+  </a>
+  <div class="card-body">
+    <span class="chip"><%= p.category %></span>
+    <h3><a href="/products/<%= p.id %>"><%= p.name %></a></h3>
+    <p class="desc"><%= p.description %></p>
+    <div class="card-foot">
+      <span class="price">$<%= (p.price_cents / 100).toFixed(2) %></span>
+      <a class="btn btn-small" href="/products/<%= p.id %>">View details</a>
+    </div>
+  </div>
+</article>

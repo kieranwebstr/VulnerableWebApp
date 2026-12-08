@@ -1,16 +1,38 @@
 <%- include('partials/header') %>
-<h1><%= product.name %></h1>
-<p><%= product.description %></p>
-<p><strong>$<%= (product.price_cents / 100).toFixed(2) %></strong> · <%= product.category %></p>
+<p class="crumbs">
+  <a href="/">Home</a> /
+  <a href="/?category=<%= encodeURIComponent(product.category) %>"><%= product.category %></a> /
+  <%= product.name %>
+</p>
 
-<h2>Reviews</h2>
-<% if (reviews.length === 0) { %>
-  <p>No reviews yet.</p>
-<% } %>
-<% reviews.forEach((r) => { %>
-  <div class="card">
-    <p><%= r.body %></p>
-    <small><%= r.username %> · <%= r.created_at %></small>
+<div class="product-detail">
+  <%- include('partials/product-art', { name: product.name, category: product.category, size: 'large' }) %>
+  <div>
+    <span class="chip"><%= product.category %></span>
+    <h1><%= product.name %></h1>
+    <p class="lead"><%= product.description %></p>
+    <span class="price">$<%= (product.price_cents / 100).toFixed(2) %></span>
+    <ul class="perks">
+      <li>Free shipping on every order</li>
+      <li>30-day returns</li>
+      <li>Ships from the Hackazon warehouse</li>
+    </ul>
   </div>
-<% }) %>
+</div>
+
+<section class="reviews">
+  <h2>Reviews</h2>
+  <% if (reviews.length === 0) { %>
+    <p>No reviews yet.</p>
+  <% } %>
+  <% reviews.forEach((r) => { %>
+    <div class="card review">
+      <div class="avatar"><%= String(r.username).charAt(0).toUpperCase() %></div>
+      <div>
+        <p><%= r.body %></p>
+        <small><%= r.username %> · <%= r.created_at %></small>
+      </div>
+    </div>
+  <% }) %>
+</section>
 <%- include('partials/footer') %>

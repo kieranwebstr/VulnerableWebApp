@@ -13,7 +13,7 @@ describe('shop pages', () => {
   it('lists products on the home page', async () => {
     const res = await request(app).get('/');
     expect(res.status).toBe(200);
-    expect(res.text).toContain('Trail Backpack 30L');
+    expect(res.text).toContain('Anti-Theft Laptop Backpack');
   });
 
   it('shows a product with its reviews', async () => {
@@ -27,7 +27,20 @@ describe('shop pages', () => {
     const res = await request(app).get('/search').query({ q: 'keyboard' });
     expect(res.status).toBe(200);
     expect(res.text).toContain('Mechanical Keyboard');
-    expect(res.text).not.toContain('Insulated Bottle');
+    expect(res.text).not.toContain('Hacker Hoodie');
+  });
+
+  it('filters products by category', async () => {
+    const res = await request(app).get('/').query({ category: 'Books' });
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Packet Analysis for Beginners');
+    expect(res.text).not.toContain('Hacker Hoodie');
+  });
+
+  it('serves the stylesheet', async () => {
+    const res = await request(app).get('/style.css');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/css');
   });
 
   it('returns 404 for unknown products', async () => {
