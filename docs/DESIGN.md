@@ -102,7 +102,7 @@ id, title, owaspCategory, difficulty
 objective          # what the student must achieve (no method given)
 scenarioText       # short story for context
 hints[3]           # nudge -> technique -> near-solution
-flag               # unique per instance, e.g. FLAG{...}
+flag               # unique per student, e.g. flag{word-word-word}
 fixNotes           # explanation of the secure version, unlocked after solving
 ```
 
@@ -110,9 +110,11 @@ fixNotes           # explanation of the secure version, unlocked after solving
 
 **Per-student flags.** In class mode the flag for each student and challenge is derived on the server as `HMAC(server secret, studentId + challengeId)`. The student's copy of a flag is different from everyone else's, so a flag shared in a chat is worthless to anyone else. The same derivation is used in solo mode so both modes behave identically.
 
+**Flag format.** A flag looks like `flag{word-word-word}`, where each of the three words is picked automatically and they are joined by hyphens. The words in the list are lower-case letters only, with no hyphens inside a word. The three words are chosen from a fixed word list using bytes of the HMAC above, so they look random and differ for every student and challenge, but the server can work them out again when a flag is submitted and does not need to store them. The word list is part of the code. The server secret is not, so knowing the format and the list does not let a student work out another student's flag. Wrong guesses are rate-limited (below), which keeps guessing three words impractical.
+
 **Scoring and leaderboard (Must-have).**
 - Each challenge is worth points by difficulty (for example Easy 100, Medium 200, Hard 300).
-- Each hint tier used reduces that challenge's points (for example by 10%, 25% and 50% for tiers 1 to 3), with a floor so a solved challenge is always worth something.
+- Hint tier 1 is free. Opening the tier 2 hint reduces that challenge's points by 15%, and opening the tier 3 hint reduces them by 35%. Only the highest tier a student opened counts, so the most that can be lost is 35%. A minimum of 25% of the base points is kept as a safety net, so a solved challenge is always worth something, even if the percentages are changed later.
 - A correct flag is worth points once per student. Wrong submissions are rate-limited, so the flag cannot be guessed by brute force.
 - Ties on the leaderboard are broken by who reached the score first.
 - The leaderboard page shows rank, display name, score and challenges solved. It shows no flags, hints used or solve methods.
