@@ -1,0 +1,47 @@
+<%- include('partials/header') %>
+<h1>Your cart</h1>
+<% if (items.length === 0) { %>
+  <div class="card empty">
+    <p>Your cart is empty.</p>
+    <a class="btn" href="/">Start shopping</a>
+  </div>
+<% } else { %>
+  <div class="cart-layout">
+    <table>
+      <tr><th>Item</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr>
+      <% items.forEach((i) => { %>
+        <tr>
+          <td>
+            <a href="/products/<%= i.id %>"><%= i.name %></a><br>
+            <span class="chip"><%= i.category %></span>
+          </td>
+          <td>$<%= (i.price_cents / 100).toFixed(2) %></td>
+          <td>
+            <form action="/cart/update" method="post" class="inline">
+              <input type="hidden" name="product_id" value="<%= i.id %>">
+              <input class="qty" type="number" name="quantity" value="<%= i.quantity %>" min="0" max="99" aria-label="Quantity for <%= i.name %>">
+              <button class="btn-secondary btn-small" type="submit">Update</button>
+            </form>
+          </td>
+          <td>$<%= ((i.price_cents * i.quantity) / 100).toFixed(2) %></td>
+          <td>
+            <form action="/cart/remove" method="post" class="inline">
+              <input type="hidden" name="product_id" value="<%= i.id %>">
+              <button class="btn-secondary btn-small" type="submit">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </table>
+
+    <aside class="card cart-summary">
+      <h2>Order summary</h2>
+      <div class="total">$<%= (totalCents / 100).toFixed(2) %></div>
+      <form action="/cart/checkout" method="post">
+        <button type="submit">Place order</button>
+      </form>
+      <small>Hackazon is fictional. No payment is taken.</small>
+    </aside>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

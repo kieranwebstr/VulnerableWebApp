@@ -19,6 +19,7 @@
       <button type="submit">Search</button>
     </form>
     <nav class="site-nav" aria-label="Account">
+      <a href="/cart" class="cart-link">Cart<% if (locals.cartCount) { %><span class="badge"><%= cartCount %></span><% } %></a>
       <% if (user) { %>
         <a href="/orders">My orders</a>
         <span class="who">Signed in as <%= user.username %></span>

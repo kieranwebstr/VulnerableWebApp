@@ -36,3 +36,10 @@ CREATE TABLE IF NOT EXISTS order_items (
   quantity   INTEGER NOT NULL,
   PRIMARY KEY (order_id, product_id)
 );
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  quantity   INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  PRIMARY KEY (user_id, product_id)
+);

@@ -125,13 +125,26 @@ fixNotes           # explanation of the secure version, unlocked after solving
 
 ```
 Browser ──► Express app (solo mode: 127.0.0.1 only, inside container)
-              ├─ routes/        one module per feature (auth, products, reviews, orders, admin, challenges, leaderboard)
+              ├─ routes/        one module per feature (auth, products, cart, reviews, orders, admin, challenges, leaderboard)
               ├─ vulns/         the deliberately insecure code, grouped per challenge and clearly marked
               ├─ views/         EJS templates
               ├─ db/            schema, seed data, reset script
               └─ challenges/    challenge definitions, flag checking, scoring
             SQLite files (re-created from seed on reset)
 ```
+
+**Shopping cart.** The shop has a plain cart and checkout (`routes/cart.js`, table `cart_items`). It adds realism and hosts no challenge of its own.
+- Each product page has an add-to-cart form, the header shows a cart link with the item count, and the cart page lets the user change or remove items and shows an order summary.
+- The cart belongs to the logged-in user. Anonymous visitors are redirected to the login page, and one user cannot see or change another's cart.
+- Quantities must be whole numbers from 1 to 99, and unknown products are refused.
+- Checkout turns the cart into an ordinary order that appears under "My orders". The total is calculated on the server from the prices in the `products` table, and any price sent by the browser is ignored.
+- There is no payment step, so the cart stays outside the "commercial features" Won't-have item.
+- The `cart_items` table is created at application start, so adding it did not need a database reset. It is part of the shop data, so in class mode it lives in each student's sandbox (see below) and not in the scoreboard database.
+- It is secure by design and has no deliberate vulnerability. Tests are in `tests/cart.test.js`.
+
+Known limitations, to settle before any challenge depends on them:
+- Orders store a total and the quantity of each product, but not the price paid per item. The order page reads the current product price, so a later price change would make an old order's lines disagree with its total. Storing the price on each order line fixes this (issue I-14 in the project log).
+- The cart forms carry no anti-forgery token, like login and logout. The CSRF challenge (challenge 7) needs a deliberate decision on which forms stay unprotected and which are protected.
 
 **Separating the lab from the scoreboard (class mode).** Many students attacking one shop would wreck each other's work: one SQL injection or stored XSS payload would affect everyone, and a password-changing CSRF would lock people out. So class mode uses two kinds of data:
 - **A private sandbox per student.** Each student gets their own copy of the shop database (users, orders, reviews), created from seed data when they sign up. Everything a student exploits happens inside their own sandbox, so they cannot damage anyone else's lab. The instructor can reset one student's sandbox without touching the others.
